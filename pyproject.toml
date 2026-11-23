@@ -1,0 +1,9 @@
+[project]
+name = "dsan6000-final-project"
+version = "0.1.0"
+description = "WallStreetBets attention, sentiment and equity returns (DSAN 6000)"
+requires-python = ">=3.12"
+dependencies = ["duckdb", "pandas", "pyarrow", "matplotlib", "requests"]
+
+[tool.uv]
+package = false

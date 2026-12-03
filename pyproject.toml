@@ -3,7 +3,16 @@ name = "dsan6000-final-project"
 version = "0.1.0"
 description = "WallStreetBets attention, sentiment and equity returns (DSAN 6000)"
 requires-python = ">=3.12"
-dependencies = ["duckdb", "pandas", "pyarrow", "matplotlib", "requests"]
+dependencies = [
+    "duckdb",
+    "pandas<3",
+    "pyarrow",
+    "matplotlib",
+    "requests",
+    "boto3>=1.44.18",
+    "pyspark==4.3.0",
+    "vadersentiment>=3.3.2",
+]
 
 [tool.uv]
 package = false

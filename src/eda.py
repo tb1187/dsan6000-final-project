@@ -8,20 +8,17 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from tickers import STOP
+
 ROOT = Path(__file__).resolve().parents[1]
 BLUE, ORANGE, INK, MUTED, GRID = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#e1e0d9"
-# Real symbols that are nearly always ordinary words / WSB slang in capitals.
-# They still count when written as a cashtag ($ON).
-STOP = """A ALL AM AN ANY ARE AS AT BE BEAT BIG BRO BUY BY CAN CASH CEO CFO DD DO EDIT EOD EVER FOR FREE
-FUN GET GO GOOD HAS HE HF HOLD HOPE HUGE IF IM IN IPO IT ITM JUST LFG LIFE LINE LOVE LOW MAN ME MOON
-NEW NEXT NOW OF OLD ON ONE OPEN OR OTM OUT PLAY PM POST PUMP REAL RH RUN SAFE SAVE SEE SELL SHORT SO STAY
-TD TELL THE TO TRUE TV UK UP UPS USA USD USE VERY WAY WE WELL WHO WSB YOLO YOU""".split()
+
 
 con = duckdb.connect()
 t = pd.read_csv(ROOT / "data/nasdaqtraded.txt", sep="|", keep_default_na=False)[:-1]
 syms = pd.DataFrame({"tk": sorted({s for s in t[t["Test Issue"] == "N"].Symbol if s.isalpha() and s.isupper()})})
 con.register("sym", syms)
-con.register("stop", pd.DataFrame({"tk": STOP}))
+con.register("stop", pd.DataFrame({"tk": sorted(STOP)}))
 con.execute(f"""create table s as select id, strftime(created_at,'%Y-%m') m, created_at::date d, title, selftext
                 from '{ROOT}/data/submissions/*/*.parquet'""")
 con.execute(r"""create table hit as

@@ -29,18 +29,25 @@ OUT = "s3a://dsan6000-tb1187/wsb-results"
 WINDOW = [f"{y}-{m:02d}" for y, m in [(2020, m) for m in range(7, 13)] + [(2021, m) for m in range(1, 7)]]
 RUN_LOG = Path(__file__).resolve().parents[1] / "data" / "spark_runs.jsonl"
 GONE = ["[removed]", "[deleted]", ""]
+VADER_ZIP = "vaderSentiment.zip"
 
 _vader = None
 
 
 def vader_compound(text):
-    """VADER compound score in [-1, 1]. The package is shipped with SparkContext.addFile,
-    so workers need no pip install; it is imported once per Python worker."""
+    """VADER compound score in [-1, 1]. The package is shipped as a zip with
+    SparkContext.addFile (a cluster master refuses directories), so workers need no pip
+    install. VADER reads its lexicon .txt files from disk, so each Python worker unpacks
+    the zip into its own temp dir (no races between workers) and imports from there."""
     global _vader
     if text is None:
         return None
     if _vader is None:
-        sys.path.insert(0, SparkFiles.getRootDirectory())
+        import tempfile, zipfile
+        d = tempfile.mkdtemp(prefix="vader-")
+        with zipfile.ZipFile(SparkFiles.get(VADER_ZIP)) as z:
+            z.extractall(d)
+        sys.path.insert(0, d)
         from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
         _vader = SentimentIntensityAnalyzer()
     return float(_vader.polarity_scores(text[:5000])["compound"])
@@ -54,6 +61,8 @@ def session(master):
             .config("spark.hadoop.fs.s3a.bucket.dsan6000-wsb-tb1187.aws.credentials.provider",
                     "org.apache.hadoop.fs.s3a.AnonymousAWSCredentialsProvider")
             .config("spark.sql.session.timeZone", "UTC")
+            # Workers run system Python with no pyarrow; Spark 4 defaults Python UDFs to Arrow.
+            .config("spark.sql.execution.pythonUDF.arrow.enabled", "false")
             .config("spark.sql.shuffle.partitions", "64")
             .config("spark.sql.sources.partitionOverwriteMode", "dynamic")
             .getOrCreate())
@@ -134,8 +143,11 @@ def main():
 
     spark = session(a.master)
     spark.sparkContext.setLogLevel("WARN")
-    import vaderSentiment
-    spark.sparkContext.addFile(os.path.dirname(vaderSentiment.__file__), recursive=True)
+    import shutil, tempfile, vaderSentiment
+    pkg = Path(vaderSentiment.__file__).resolve().parent
+    zip_path = shutil.make_archive(os.path.join(tempfile.mkdtemp(), Path(VADER_ZIP).stem), "zip",
+                                   root_dir=pkg.parent, base_dir=pkg.name)
+    spark.sparkContext.addFile(zip_path)
     symbols = spark.createDataFrame([(s,) for s in load_symbols()], "ticker string").cache()
     print(f"{symbols.count()} symbols; master {spark.sparkContext.master}; "
           f"{spark.sparkContext.defaultParallelism} cores; output {out}", flush=True)

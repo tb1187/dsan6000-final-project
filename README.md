@@ -25,6 +25,7 @@ Same setup as HW7. The master is the main instance (`tb1187-dsan6k-30GB`), which
 
 - **AMI:** `ami-0b6d9d3d33ba97d99` (Ubuntu 26.04, the same as the master). It needs Python 3.14 to match the driver.
 - **Instance type:** t3.large. Use 3–4 workers.
+- **Storage:** 20 GB root volume. The 8 GB default fills up, because every executor launch copies the 686 MB AWS SDK jar to disk.
 - **Security group:** `launch-wizard-1`, which allows all traffic within the group.
 - **IAM instance profile:** `LabInstanceProfile` (under Advanced details). Executors need it to write results to S3.
 

@@ -12,6 +12,7 @@ dependencies = [
     "boto3>=1.44.18",
     "pyspark==4.3.0",
     "vadersentiment>=3.3.2",
+    "yfinance>=1.8.0",
 ]
 
 [tool.uv]

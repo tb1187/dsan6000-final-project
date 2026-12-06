@@ -60,6 +60,9 @@ def session(master):
             # Raw bucket is public: read it anonymously. Results bucket uses the instance role.
             .config("spark.hadoop.fs.s3a.bucket.dsan6000-wsb-tb1187.aws.credentials.provider",
                     "org.apache.hadoop.fs.s3a.AnonymousAWSCredentialsProvider")
+            # Default executor heap is 1 GB and OOMs decompressing full-size raw shards.
+            # t3.large workers offer ~6.6 GB; leave the rest for the Python (VADER) workers.
+            .config("spark.executor.memory", "4g")
             .config("spark.sql.session.timeZone", "UTC")
             # Workers run system Python with no pyarrow; Spark 4 defaults Python UDFs to Arrow.
             .config("spark.sql.execution.pythonUDF.arrow.enabled", "false")

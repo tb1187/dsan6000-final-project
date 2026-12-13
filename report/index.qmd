@@ -1,0 +1,268 @@
+---
+title: "Does r/wallstreetbets Lead the Market, or Follow It?"
+subtitle: "DSAN 6000: Big Data and Cloud Computing"
+authors:
+  - name: Tyler Blue
+    affiliations:
+      - name: Georgetown University
+        department: Data Science and Analytics
+date: 2026-12-13
+bibliography: references.bib
+title-block-banner: "#041e42"
+title-block-banner-color: "#e3e3e5"
+abstract: |
+  In January 2021, the subreddit r/wallstreetbets (WSB) was widely credited with driving GameStop's share price up more than twenty times over in only two months. This project asks if this credit can hold
+  up across the entire "market" that WSB talks about regularly. Does a surge of attention on WSB come before a stock's price moves, or after it?
+
+  The data is every Reddit submission and comment from July 2020 to June 2021, sourced from the Arctic Shift Reddit archive. The archive isn't split by subreddit, so extracting WSB meant scanning the entire timeframe,
+  which resulted in 5,215 Parquet files totalling 225 GB, which were staged in Amazon S3. A Spark job on a three-worker EC2 cluster then filtered to WSB, retrieved 26.8 million WSB posts and comments, extracted 4.4 million
+  ticker mentions, and scored each with VADER sentiment in about 55 minutes. Mentions were then grouped by trading session and joined to daily Yahoo Finance prices, with a final trading panel of 540 tickers and 253 trading days.
+
+  Attention on specific stocks is extremely concentrated, with five tickers taking up 42% of all mentions. Unusual attention, or "hype", moves in the same direction as same-day prices. The top category for unusual attention beats
+  the market by 1.2% on the same day and moves about twice as much as usual. This being said, the prediction runs from prices to WSB. Using Fama–MacBeth regressions, today's return strongly predicts tomorrow's attention (t = 12.0),
+  whereas today's attention does not predict tomorrow's return (t = −0.6). Additionally, sentiment adds nothing to these predictions.
+
+  A simple "WSB index fund", buying the ten most-mentioned stocks each week, was able to turn \$1 to \$10 when compared to \$1.37 of the S&P 500 for the same time period. However, without GameStop and AMC, it would have returned 19%.
+
+  WSB mostly follows the market. The main limitations are that the Arctic Shift archive is missing WSB's comments from the height of the GME squeeze (those sessions were excluded) and delisted stocks have no price history.
+---
+
+## Introduction {#sec-intro}
+
+In late January 2021, GameStop (GME) closed around 22 times higher than it had on December 1. Much of the media attention the stock received credited r/wallstreetbets, a Reddit community of retail traders, with organizing the buying
+that drove the squeeze. The story is that GME gained attention on WSB and then the market followed.
+But is this actually the case? In looking at GME, WSB's mentions peaked on January 28, one trading session after the closing price peaked
+(@fig-gme). If this is a general pattern, WSB is reactionary instead of predictive.
+
+This project tests whether WSB is reactionary or predictive across every stock it discussed over a full year. If it leads, unusual attention today should predict tomorrow's return. If it follows, today's return should
+predict tomorrow's attention. This builds upon work that treats investor attention as measurable from online activity, such as Google search volume [@da_attention_2011].
+
+The analysis showed that WSB mostly follows the market. @sec-data describes the data and its gaps. @sec-pipeline covers the Spark pipeline and the resulting panel. @sec-measures defines the attention and sentiment measures.
+@sec-results gives the results, including a hypothetical WSB index fund. @sec-limitations covers limitations.
+
+## Data {#sec-data}
+
+### The Arctic Shift archive {#sec-data-source}
+
+The source is the Arctic Shift Reddit archive [@heitmann_arctic_shift], which was accessed through a mirror on Hugging Face [@open_index_arctic]. This mirror holds every public Reddit comment and submission where each month is
+split into shards of about 500k rows.
+These shards are ordered by time instead of subreddit, so every one is a mix of all subreddits. Finding WSB meant reading everything in from July 2020–June 2021, which resulted in 5,215 shards and 225 GB.
+The analysis is limited to that window because it covers the period before and after the GME squeeze and can be scanned within the AWS Academy budget and lab time limit.
+
+### Exploratory analysis {#sec-eda}
+
+Before building the pipeline, I scanned 8.9 GB of shards on a single EC2 instance with DuckDB. This covered submissions for October 2020 to use as a baseline and January 2021. From the EDA a few things stood out:
+
+1. WSB is a small fraction of Reddit and submissions are not consistent in volume on a day-to-day basis (@fig-eda). WSB was 0.06% of all submissions in October 2020 and 1.64% in January 2021.
+2. GME appeared in 17% of January posts compared to October's 2.6%.
+3. In January, many of the submissions (58%) are marked `[removed]` and 16% are marked `[deleted]`, but the titles remain.
+4. Ticker matching needs additional attention as acronyms and capitalized words like WTF, IRS, YOU, and ON are also real ticker symbols.
+
+![Left: WSB submissions per day in January 2021. Right: share of each month's posts mentioning a ticker, October 2020 vs. January 2021.](figures/eda.png){#fig-eda}
+
+### Gaps in the source data {#sec-gaps}
+
+The mirror is incomplete in two places inside my analysis window. Comments from January 11 to 31, 2021 are completely missing and there are no submissions from March 30–31, 2021. I chose to omit this missing data and
+treat it as a limitation to my project.
+
+## A Spark pipeline for 225 GB of Reddit {#sec-pipeline}
+
+### Staging in S3 {#sec-staging}
+
+The 5,215 shards were streamed from Hugging Face directly into a public-read S3 bucket (`s3://dsan6000-wsb-tb1187/arctic/`) with `boto3`, without passing through local disk. The copy took 33 minutes at about 110 MB/s. Each upload was checked against its source file size, and the script skips shards already copied, so it can resume.
+
+The bucket is public-read, matching the course guidance. Results go to a separate private bucket (`s3://dsan6000-tb1187/wsb-results/`).
+
+### The Spark job {#sec-spark}
+
+The Spark job ran on a Spark 4.3 standalone cluster [@zaharia_spark_2016] with a master node plus three t3.large workers, with a total of 6 executor cores. For each month in the timeframe it filters to WSB, writes the documents out,
+finds ticker mentions and scores each document's sentiment, and aggregates to one row per ticker per day.
+The job runs one month at a time and skips those that are already written. Before the cluster ran, I tested the pipeline in local mode on six shards and then on the cluster with the same six. The full run took about 55 minutes
+and kept 26.8 million WSB documents and produced 4.4 million ticker mentions and 243,178 ticker-days.
+
+### Problems on the cluster {#sec-cluster-problems}
+
+There were some issues that appeared only when processing the job on the cluster.
+
+1. The code originally sent the VADER package to workers as a directory, which a cluster master refuses. The final product sends a zip that each Python worker unpacks into its own temporary folder.
+2. Spark 4 runs Python functions through Arrow by default, and the workers' Python has no `pyarrow`. Turning that off provided a fix without installing anything on the workers.
+3. Executors ran out of memory when decompressing full-size shards with Spark's default 1 GB heap. I raised it to 4 GB, which fixed the issue.
+4. The workers' 8 GB disks filled up because every executor launch copies the 686 MB AWS SDK to disk. I relaunched the workers with 20 GB disks and this fixed the issue.
+
+### Joining to prices {#sec-prices}
+
+Mentions are grouped by trading session. A session runs from the previous trading day's 4:00 pm ET close to the current day's close, so posts made overnight, the weekend, and holidays can count for the next session. The trading
+calendar is SPY's trading days, and early-close days are treated as 4:00 pm closes.
+Daily adjusted closes (to include dividends and splits) all come from Yahoo Finance. Returns are measured over the same window as the session's mentions. Excess return is the stock's return minus SPY's, essentially giving
+"how much better did I do than the market?".
+The final panel keeps every ticker with at least 500 mentions over the year with a total of 540 tickers over 253 sessions.
+
+## Measuring attention {#sec-measures}
+
+### Ticker mentions {#sec-tickers}
+
+A mention is either a cashtag (`$GME`, any case) or a capitalized word of 2–5 letters that is a real symbol in Nasdaq's symbol directory and is not on a stoplist. Many symbols are also ordinary words or WSB slang,
+so the stoplist was built from the data. Real tickers appear as cashtags 5–40% of the time, while words like HERE, HODL, IMO and DTE almost never do. Symbols written in capitals at least 40 times but cashtagged
+under 1% of the time went on the stoplist, giving 258 entries. A stoplisted symbol still counts when written as a cashtag.
+
+Today's symbol directory omits names that were delisted or renamed after 2021, so 19 symbols active in 2020–21 were added by hand, including BBBY, FB, SQ and NKLA.^[SI ("short interest", not Silvergate) and
+LINK (Chainlink, not Interlink Electronics) were also dropped at the price join after their low cashtag share flagged them.] Each document counts once per ticker, however many times it repeats the symbol.
+
+### Sentiment {#sec-sentiment}
+
+Each document that mentions a ticker is scored with VADER [@hutto_vader_2014], which is a lexicon and rule-based model for social media text. This model gives a score from −1 (most negative) to +1 (most positive).
+I chose VADER over Spark NLP because it is fast enough to score millions of documents on the cluster without a GPU. I did not tune it specifically for WSB's vocabulary, so WSB-specific words like "tendies", the rocket ship emoji,
+and "puts" carry meaning that the model does not pick up on.
+
+### Unusual attention {#sec-abnormal}
+
+Raw mention counts say which stocks WSB is talking about but to see how attention changes, mentions are measured against each stock's own recent history.
+
+$$
+\text{abn}_{i,t} = \ln(1 + m_{i,t}) - \frac{1}{20} \sum_{k=1}^{20} \ln(1 + m_{i,t-k})
+$$ {#eq-abn}
+
+where $m_{i,t}$ is ticker $i$'s mentions in session $t$. A value of 1 means about 2.7 times the stock's normal attention. At least 15 of the previous 20 sessions are required.
+
+The analysis excludes sessions affected by data gaps and partial first and last sessions. This leaves 83,407 ticker-sessions over 179 sessions and 485 tickers.
+
+## Results {#sec-results}
+
+### Attention is concentrated {#sec-concentration}
+
+![WSB comments (top) and submissions (bottom) per trading session. Shaded areas are gaps in the source data.](figures/activity.png){#fig-activity}
+
+![Share of all ticker mentions for the 15 most-mentioned tickers, July 2020–June 2021.](figures/top_tickers.png){#fig-top}
+
+::: {.content-visible when-format="html"}
+{{< video figures/bar_race.mp4 >}}
+
+*Cumulative ticker mentions over the year.*
+:::
+
+WSB's activity is dominated by the squeeze (@fig-activity), and its attention is concentrated on a few names. Over the year, five tickers take 42% of all mentions and ten take 54% (@fig-top). GME alone takes more than the next three combined.
+
+The most-mentioned ticker each month traces WSB's shifting focus: TSLA from July to September 2020, then SPY, PLTR, GME from January to April 2021, AMC, and BB. At its peak in March 2021, GME took 41% of the month's mentions.
+
+### Case study: GameStop {#sec-gme}
+
+![GME mentions in WSB submissions (top) and GME's adjusted close (bottom) per trading session, December 2020–March 2021.](figures/gme.png){#fig-gme}
+
+@fig-gme shows GME's submission mentions and closing price from December 2020 to March 2021. Submissions are used because they cover the whole period, unlike comments. Mentions peaked at 27,472 on January 28, one session after the price peaked on January 27. One stock proves nothing, but this is the pattern the rest of the analysis tests across all tickers.
+
+### Attention and same-day returns {#sec-same-day}
+
+![Mean same-session excess return (left) and absolute excess return (right) by unusual-attention decile.](figures/deciles_same_day.png){#fig-same-day}
+
+Each session, tickers are sorted into ten groups (deciles) by unusual attention (@fig-same-day). The top decile stands out. Its average same-day excess return is +1.19%, against between −0.28% and +0.38% for the other nine deciles. Its average absolute move is 3.8%, against 1.9% for the bottom decile.
+
+The stocks WSB is suddenly talking about are the stocks moving that day. But a session is a whole trading day, and people post about stocks that are already moving, so this can't say which came first.
+
+### Which way does the arrow point? {#sec-direction}
+
+To separate attention and prices, one side is lagged. The standard test for a stock-return panel, where all stocks share each day's market shocks, is a Fama–MacBeth [@fama_macbeth_1973] regression with Newey–West t-statistics
+using 5 lags [@newey_west_1987].
+
+$$
+y_{i,t+1} = a_t + b_t \, \text{abn}_{i,t} + c_t \, r_{i,t} + \varepsilon_{i,t+1}
+$$ {#eq-fm}
+
+where $y$ is either the next session's excess return (compared to SPY for this project) or the next session's unusual attention, and $r_{i,t}$ is today's excess return.
+
+| Regression | Variable | Coefficient | *t* | Sessions |
+|---|---|--:|--:|--:|
+| (a) Same-day return ~ attention | abn | 0.0055 | 11.4 | 179 |
+| (b) Same-day absolute return ~ attention | abn | 0.0074 | 13.4 | 179 |
+| (c) Tomorrow's attention ~ today's return | exret | 1.42 | 12.0 | 178 |
+| | absret | 1.69 | 8.2 | 178 |
+| | abn | 0.45 | 40.3 | 178 |
+| (d) Tomorrow's return ~ today's attention | abn | −0.0002 | −0.6 | 179 |
+| | exret | −0.0026 | −0.2 | 179 |
+| (e) Tomorrow's absolute return ~ today's attention | abn | 0.0007 | 2.3 | 179 |
+| | absret | 0.35 | 29.4 | 179 |
+
+: Fama–MacBeth regressions with Newey–West (5-lag) *t*-statistics. abn is unusual attention, exret is excess return over SPY, and absret is its absolute value. {#tbl-fm}
+
+![Mean next-session excess return by today's unusual-attention decile.](figures/deciles_next_day.png){#fig-next-day}
+
+A few findings from @tbl-fm:
+
+1. For (a) and (b), a one-unit jump in unusual attention comes with about half a percentage point of same-day excess return and a larger absolute price move.
+2. For (c), prices lead attention. Today's return and today's absolute move both predict tomorrow's unusual attention.
+3. For (d), attention does not lead prices. There is no measurable relationship with tomorrow's return.
+4. For (e), attention only adds a little to predict tomorrow's volatility.
+
+The decile view stays the same (@fig-next-day) and tomorrow's excess return is flat across all categories. Sentiment also doesn't change any of these outcomes. Adding each ticker's mean VADER score to regression (d) gives
+sentiment a t-statistic of 1.5, and attention stays insignificant.
+
+The one exception is the squeeze itself. Using submissions only, which avoids the comment gap, within January–February 2021, unusual attention does predict next-day excess return (coefficient 0.0029, t = 2.2, 38 sessions). This rests on a short window and is suggestive only.
+
+### A WSB index fund {#sec-index}
+
+If attention doesn't predict return, what if someone were to buy whatever WSB talks about the most? I created a "WSB Index" using the following rules:
+
+1. Stocks are selected every Friday using the ten most-mentioned tickers over the last five sessions. ETFs and ETNs are excluded along with stocks under \$1.
+2. An equal-weighted and mention-weighted index is formulated.
+3. The portfolio is rebalanced at the close of the last session each week and then held until the next rebalance.
+4. There is no look-ahead, so every mention used was posted before the trade.
+
+![Growth of \$1 (log scale, top) and drawdown from the previous peak (bottom) for the WSB index, the WSB universe, and SPY.](figures/wsb_index_growth.png){#fig-index}
+
+![GME's weight in the equal-weighted and mention-weighted index at each weekly rebalance.](figures/wsb_index_gme_weight.png){#fig-gme-weight}
+
+The backtest runs from July 13, 2020 to June 30, 2021, covering 245 trading days and 51 rebalances.
+
+| Version | Total return | Volatility | Max drawdown | Alpha *t* |
+|---|--:|--:|--:|--:|
+| Mention-weighted | +904% | 187% | −70% | 1.56 |
+| Equal-weighted | +294% | 101% | −33% | 1.40 |
+| Equal-weighted, without GME and AMC | +19% | 52% | −42% | −0.23 |
+| WSB universe, equal-weighted | +130% | 23% | −9% | 2.54 |
+| SPY | +37% | 15% | −9% | — |
+
+: WSB index performance, July 13, 2020 to June 30, 2021. Volatility is annualized; alpha *t* is the *t*-statistic of the CAPM alpha. {#tbl-index}
+
+Looking at the results directly, the index did extremely well (@tbl-index). A dollar in the mention-weighted index became about \$10, against \$1.37 for SPY (@fig-index). This being said, there are a few things to mention:
+
+1. The CAPM alpha is large, but the t-statistic never reaches 2, so one year of returns can't be distinguished from luck.
+2. There are severe drawdowns, with the mention-weighted index falling 70% from its peak after the GME squeeze.
+3. GME and AMC did all of the work for both indices, with the equal-weighted index returning +19% without them. @fig-gme-weight shows how heavily GME dominated the mention-weighted index.
+4. This only works for the best year in meme stock trading history.
+
+The "WSB universe" index is an equal-weighted portfolio of every ticker in the panel. This also beat SPY, but this is mostly hindsight because the panel contains stocks discussed by WSB by the end of the year.
+This supports the main finding: a strategy with no significant edge can still produce huge returns if it contains the two most extreme winners of the decade.
+
+## Limitations {#sec-limitations}
+
+* Source gaps: there are no WSB comments from January 11 to 31, 2021, so the height of the squeeze is measured with submissions only.
+* Delisted stocks: Yahoo Finance has no history for many delisted names, including NKLA, APHA, RIDE, BBBY, SOS, ZOM, TWTR, GNUS and EXPR. Their mentions have no returns, and the index can't hold them. Many of these lost most of their value, so the real index would likely have done worse. With words wrongly matched as tickers, this covers about 4% of mentions.
+* Ticker matching: some noise remains despite the stoplist and the manual additions.
+* Daily resolution: same-day results can't separate reaction from anticipation within a session. That is why the direction tests use lags.
+* Removed content: removed and deleted posts count toward activity but not toward ticker mentions.
+* Sentiment: VADER is a general-purpose lexicon that doesn't understand WSB's slang.
+* One year: it includes the meme-stock squeeze and a strong market, so the results may not generalize.
+
+## Conclusion {#sec-conclusion}
+
+Does r/wallstreetbets lead the market? Over July 2020 to June 2021, mostly no. Unusual attention on WSB moves strongly with same-day prices, today's return predicts tomorrow's attention, but not the other way around,
+sentiment doesn't add anything to a market prediction, and a portfolio that buys whatever WSB is talking about can't consistently outperform the market.
+
+The only exception is the GME squeeze itself, where attention weakly predicted next-day returns. This is one case where the story may have some truth, but in the end WSB looks less like a force moving the market and more like
+an audience reacting to it.
+
+## Reproducibility {.appendix}
+
+Code is at <https://github.com/tb1187/dsan6000-final-project>. In order:
+
+1. `src/extract_wsb.py`, `src/eda.py`: EDA sample and figure.
+2. `src/stage_to_s3.py`: copy the window's shards from Hugging Face to S3.
+3. `src/wsb_spark.py`: the Spark job. Cluster setup is in the README.
+4. `src/prices_join.py`: Yahoo prices and the session panel.
+5. `notebooks/analysis.ipynb`, `notebooks/wsb_index.ipynb`, `src/bar_race.py`: analysis and figures.
+
+Ticker rules are in `src/tickers.py`.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

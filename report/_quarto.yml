@@ -1,0 +1,17 @@
+project:
+  type: manuscript
+
+manuscript:
+  article: index.qmd
+
+number-sections: true
+
+format:
+  html:
+    toc: true
+    comments: false
+  # PDF version, listed under "Other Formats" on the HTML page (course requirement).
+  # Typst ships with Quarto, so no LaTeX install is needed.
+  typst:
+    papersize: us-letter
+    toc: true

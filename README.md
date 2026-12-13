@@ -118,3 +118,6 @@ quarto publish gh-pages   # publish to GitHub Pages
 ```
 
 If you regenerate a figure, copy it from `figures/` into `report/figures/`.
+
+## Use of AI 
+I used Claude (Anthropic) as a coding and writing assistant to help write and debug the data staging and PySpark scripts, to draft prose that I then rewrote, and to proofread the report; I directed the analysis and checked all results and code myself.

@@ -262,6 +262,9 @@ Code is at <https://github.com/tb1187/dsan6000-final-project>. In order:
 
 Ticker rules are in `src/tickers.py`.
 
+## Use of AI 
+I used Claude (Anthropic) as a coding and writing assistant to help write and debug the data staging and PySpark scripts, to draft prose that I then rewrote, and to proofread the report; I directed the analysis and checked all results and code myself.
+
 ## References {.unnumbered}
 
 ::: {#refs}

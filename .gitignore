@@ -1,6 +1,0 @@
-.venv/
-__pycache__/
-data/
-progress-report.*
-report/_manuscript/
-report/.quarto/

@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-13">
+
+<title>Does r/wallstreetbets Lead the Market, or Follow It?</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-92e31fa1f4839dfbfde6c8304b7dc4cc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="site_libs/quarto-contrib/videojs/video.min.js"></script>
+<link href="site_libs/quarto-contrib/videojs/video-js.css" rel="stylesheet">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: #e3e3e5;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: #e3e3e5;
+background: #041e42;
+      }
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta name="citation_title" content="Does r/wallstreetbets Lead the Market, or Follow It?">
+<meta name="citation_abstract" content="In January 2021, the subreddit r/wallstreetbets (WSB) was widely credited with driving GameStop's share price up more than twenty times over in only two months. This project asks if this credit can hold
+up across the entire &quot;market&quot; that WSB talks about regularly. Does a surge of attention on WSB come before a stock's price moves, or after it?
+
+The data is every Reddit submission and comment from July 2020 to June 2021, sourced from the Arctic Shift Reddit archive. The archive isn't split by subreddit, so extracting WSB meant scanning the entire timeframe,
+which resulted in 5,215 Parquet files totalling 225 GB, which were staged in Amazon S3. A Spark job on a three-worker EC2 cluster then filtered to WSB, retrieved 26.8 million WSB posts and comments, extracted 4.4 million
+ticker mentions, and scored each with VADER sentiment in about 55 minutes. Mentions were then grouped by trading session and joined to daily Yahoo Finance prices, with a final trading panel of 540 tickers and 253 trading days.
+
+Attention on specific stocks is extremely concentrated, with five tickers taking up 42% of all mentions. Unusual attention, or &quot;hype&quot;, moves in the same direction as same-day prices. The top category for unusual attention beats
+the market by 1.2% on the same day and moves about twice as much as usual. This being said, the prediction runs from prices to WSB. Using Fama–MacBeth regressions, today's return strongly predicts tomorrow's attention (t = 12.0),
+whereas today's attention does not predict tomorrow's return (t = −0.6). Additionally, sentiment adds nothing to these predictions.
+
+A simple &quot;WSB index fund&quot;, buying the ten most-mentioned stocks each week, was able to turn \$1 to \$10 when compared to \$1.37 of the S&amp;P 500 for the same time period. However, without GameStop and AMC, it would have returned 19%.
+
+WSB mostly follows the market. The main limitations are that the Arctic Shift archive is missing WSB's comments from the height of the GME squeeze (those sessions were excluded) and delisted stocks have no price history.
+">
+<meta name="citation_author" content="Tyler Blue">
+<meta name="citation_publication_date" content="2026-12-13">
+<meta name="citation_cover_date" content="2026-12-13">
+<meta name="citation_year" content="2026">
+<meta name="citation_online_date" content="2026-12-13">
+<meta name="citation_language" content="en">
+<meta name="citation_reference" content="citation_title=Arctic shift: Reddit data archive; citation_author=Arthur Heitmann; citation_publisher=https://github.com/ArthurHeitmann/arctic_shift;">
+<meta name="citation_reference" content="citation_title=Arctic shift reddit archive (parquet mirror); citation_author=open-index; citation_publisher=https://huggingface.co/datasets/open-index/arctic;">
+<meta name="citation_reference" content="citation_title=VADER: A parsimonious rule-based model for sentiment analysis of social media text; citation_author=C. J. Hutto; citation_author=Eric Gilbert; citation_publication_date=2014; citation_cover_date=2014; citation_year=2014; citation_firstpage=216; citation_lastpage=225; citation_conference_title=Proceedings of the eighth international AAAI conference on weblogs and social media;">
+<meta name="citation_reference" content="citation_title=Apache Spark: A unified engine for big data processing; citation_author=Matei Zaharia; citation_author=Reynold S. Xin; citation_author=Patrick Wendell; citation_author=Tathagata Das; citation_author=Michael Armbrust; citation_author=Ankur Dave; citation_author=Xiangrui Meng; citation_author=Josh Rosen; citation_author=Shivaram Venkataraman; citation_author=Michael J. Franklin; citation_author=Ali Ghodsi; citation_author=Joseph Gonzalez; citation_author=Scott Shenker; citation_author=Ion Stoica; citation_publication_date=2016; citation_cover_date=2016; citation_year=2016; citation_issue=11; citation_volume=59; citation_firstpage=56; citation_lastpage=65; citation_journal_title=Communications of the ACM;">
+<meta name="citation_reference" content="citation_title=Risk, return, and equilibrium: Empirical tests; citation_author=Eugene F. Fama; citation_author=James D. MacBeth; citation_publication_date=1973; citation_cover_date=1973; citation_year=1973; citation_issue=3; citation_volume=81; citation_firstpage=607; citation_lastpage=636; citation_journal_title=Journal of Political Economy;">
+<meta name="citation_reference" content="citation_title=A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix; citation_author=Whitney K. Newey; citation_author=Kenneth D. West; citation_publication_date=1987; citation_cover_date=1987; citation_year=1987; citation_issue=3; citation_volume=55; citation_firstpage=703; citation_lastpage=708; citation_journal_title=Econometrica;">
+<meta name="citation_reference" content="citation_title=In search of attention; citation_author=Zhi Da; citation_author=Joseph Engelberg; citation_author=Pengjie Gao; citation_publication_date=2011; citation_cover_date=2011; citation_year=2011; citation_issue=5; citation_volume=66; citation_firstpage=1461; citation_lastpage=1499; citation_journal_title=The Journal of Finance;">
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Does r/wallstreetbets Lead the Market, or Follow It?</h1>
+            <p class="subtitle lead">DSAN 6000: Big Data and Cloud Computing</p>
+          </div>
+
+    
+    <div class="quarto-title-meta-container">
+      <div class="quarto-title-meta-column-start">
+            <div class="quarto-title-meta-author">
+          <div class="quarto-title-meta-heading">Author</div>
+          <div class="quarto-title-meta-heading">Affiliation</div>
+          
+                <div class="quarto-title-meta-contents">
+            <p class="author">Tyler Blue </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                    </div>
+        
+        <div class="quarto-title-meta">
+
+                      
+                <div>
+            <div class="quarto-title-meta-heading">Published</div>
+            <div class="quarto-title-meta-contents">
+              <p class="date">December 13, 2026</p>
+            </div>
+          </div>
+          
+                
+              </div>
+      </div>
+      <div class="quarto-title-meta-column-end quarto-other-formats-target">
+      <div class="quarto-alternate-formats"><div class="quarto-title-meta-heading">Other Formats</div><div class="quarto-title-meta-contents"><p><a href="index.pdf"><i class="bi bi-file-pdf"></i>Typst</a></p></div></div></div>
+    </div>
+
+    <div>
+      <div class="abstract">
+        <div class="block-title">Abstract</div>
+        <p>In January 2021, the subreddit r/wallstreetbets (WSB) was widely credited with driving GameStop’s share price up more than twenty times over in only two months. This project asks if this credit can hold up across the entire “market” that WSB talks about regularly. Does a surge of attention on WSB come before a stock’s price moves, or after it?</p>
+        <p>The data is every Reddit submission and comment from July 2020 to June 2021, sourced from the Arctic Shift Reddit archive. The archive isn’t split by subreddit, so extracting WSB meant scanning the entire timeframe, which resulted in 5,215 Parquet files totalling 225 GB, which were staged in Amazon S3. A Spark job on a three-worker EC2 cluster then filtered to WSB, retrieved 26.8 million WSB posts and comments, extracted 4.4 million ticker mentions, and scored each with VADER sentiment in about 55 minutes. Mentions were then grouped by trading session and joined to daily Yahoo Finance prices, with a final trading panel of 540 tickers and 253 trading days.</p>
+        <p>Attention on specific stocks is extremely concentrated, with five tickers taking up 42% of all mentions. Unusual attention, or “hype”, moves in the same direction as same-day prices. The top category for unusual attention beats the market by 1.2% on the same day and moves about twice as much as usual. This being said, the prediction runs from prices to WSB. Using Fama–MacBeth regressions, today’s return strongly predicts tomorrow’s attention (t = 12.0), whereas today’s attention does not predict tomorrow’s return (t = −0.6). Additionally, sentiment adds nothing to these predictions.</p>
+        <p>A simple “WSB index fund”, buying the ten most-mentioned stocks each week, was able to turn $1 to $10 when compared to $1.37 of the S&amp;P 500 for the same time period. However, without GameStop and AMC, it would have returned 19%.</p>
+        <p>WSB mostly follows the market. The main limitations are that the Arctic Shift archive is missing WSB’s comments from the height of the GME squeeze (those sessions were excluded) and delisted stocks have no price history.</p>
+      </div>
+    </div>
+
+
+    <div class="quarto-other-links-text-target">
+    </div>  </div>
+</header><div id="quarto-content" class="page-columns page-rows-contents page-layout-article toc-left">
+<div id="quarto-sidebar-toc-left" class="sidebar toc-left">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-intro" id="toc-sec-intro" class="nav-link active" data-scroll-target="#sec-intro"><span class="header-section-number">1</span> Introduction</a></li>
+  <li><a href="#sec-data" id="toc-sec-data" class="nav-link" data-scroll-target="#sec-data"><span class="header-section-number">2</span> Data</a>
+  <ul class="collapse">
+  <li><a href="#sec-data-source" id="toc-sec-data-source" class="nav-link" data-scroll-target="#sec-data-source"><span class="header-section-number">2.1</span> The Arctic Shift archive</a></li>
+  <li><a href="#sec-eda" id="toc-sec-eda" class="nav-link" data-scroll-target="#sec-eda"><span class="header-section-number">2.2</span> Exploratory analysis</a></li>
+  <li><a href="#sec-gaps" id="toc-sec-gaps" class="nav-link" data-scroll-target="#sec-gaps"><span class="header-section-number">2.3</span> Gaps in the source data</a></li>
+  </ul></li>
+  <li><a href="#sec-pipeline" id="toc-sec-pipeline" class="nav-link" data-scroll-target="#sec-pipeline"><span class="header-section-number">3</span> A Spark pipeline for 225 GB of Reddit</a>
+  <ul class="collapse">
+  <li><a href="#sec-staging" id="toc-sec-staging" class="nav-link" data-scroll-target="#sec-staging"><span class="header-section-number">3.1</span> Staging in S3</a></li>
+  <li><a href="#sec-spark" id="toc-sec-spark" class="nav-link" data-scroll-target="#sec-spark"><span class="header-section-number">3.2</span> The Spark job</a></li>
+  <li><a href="#sec-cluster-problems" id="toc-sec-cluster-problems" class="nav-link" data-scroll-target="#sec-cluster-problems"><span class="header-section-number">3.3</span> Problems on the cluster</a></li>
+  <li><a href="#sec-prices" id="toc-sec-prices" class="nav-link" data-scroll-target="#sec-prices"><span class="header-section-number">3.4</span> Joining to prices</a></li>
+  </ul></li>
+  <li><a href="#sec-measures" id="toc-sec-measures" class="nav-link" data-scroll-target="#sec-measures"><span class="header-section-number">4</span> Measuring attention</a>
+  <ul class="collapse">
+  <li><a href="#sec-tickers" id="toc-sec-tickers" class="nav-link" data-scroll-target="#sec-tickers"><span class="header-section-number">4.1</span> Ticker mentions</a></li>
+  <li><a href="#sec-sentiment" id="toc-sec-sentiment" class="nav-link" data-scroll-target="#sec-sentiment"><span class="header-section-number">4.2</span> Sentiment</a></li>
+  <li><a href="#sec-abnormal" id="toc-sec-abnormal" class="nav-link" data-scroll-target="#sec-abnormal"><span class="header-section-number">4.3</span> Unusual attention</a></li>
+  </ul></li>
+  <li><a href="#sec-results" id="toc-sec-results" class="nav-link" data-scroll-target="#sec-results"><span class="header-section-number">5</span> Results</a>
+  <ul class="collapse">
+  <li><a href="#sec-concentration" id="toc-sec-concentration" class="nav-link" data-scroll-target="#sec-concentration"><span class="header-section-number">5.1</span> Attention is concentrated</a></li>
+  <li><a href="#sec-gme" id="toc-sec-gme" class="nav-link" data-scroll-target="#sec-gme"><span class="header-section-number">5.2</span> Case study: GameStop</a></li>
+  <li><a href="#sec-same-day" id="toc-sec-same-day" class="nav-link" data-scroll-target="#sec-same-day"><span class="header-section-number">5.3</span> Attention and same-day returns</a></li>
+  <li><a href="#sec-direction" id="toc-sec-direction" class="nav-link" data-scroll-target="#sec-direction"><span class="header-section-number">5.4</span> Which way does the arrow point?</a></li>
+  <li><a href="#sec-index" id="toc-sec-index" class="nav-link" data-scroll-target="#sec-index"><span class="header-section-number">5.5</span> A WSB index fund</a></li>
+  </ul></li>
+  <li><a href="#sec-limitations" id="toc-sec-limitations" class="nav-link" data-scroll-target="#sec-limitations"><span class="header-section-number">6</span> Limitations</a></li>
+  <li><a href="#sec-conclusion" id="toc-sec-conclusion" class="nav-link" data-scroll-target="#sec-conclusion"><span class="header-section-number">7</span> Conclusion</a></li>
+  
+  <li><a href="#use-of-ai" id="toc-use-of-ai" class="nav-link" data-scroll-target="#use-of-ai"><span class="header-section-number">9</span> Use of AI</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+</div>
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+  
+
+
+<section id="sec-intro" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-intro"><span class="header-section-number">1</span> Introduction</h2>
+<p>In late January 2021, GameStop (GME) closed around 22 times higher than it had on December 1. Much of the media attention the stock received credited r/wallstreetbets, a Reddit community of retail traders, with organizing the buying that drove the squeeze. The story is that GME gained attention on WSB and then the market followed. But is this actually the case? In looking at GME, WSB’s mentions peaked on January 28, one trading session after the closing price peaked (<a href="#fig-gme" class="quarto-xref">Figure&nbsp;4</a>). If this is a general pattern, WSB is reactionary instead of predictive.</p>
+<p>This project tests whether WSB is reactionary or predictive across every stock it discussed over a full year. If it leads, unusual attention today should predict tomorrow’s return. If it follows, today’s return should predict tomorrow’s attention. This builds upon work that treats investor attention as measurable from online activity, such as Google search volume <span class="citation" data-cites="da_attention_2011">(<a href="#ref-da_attention_2011" role="doc-biblioref">Da et al. 2011</a>)</span>.</p>
+<p>The analysis showed that WSB mostly follows the market. <a href="#sec-data" class="quarto-xref">Section&nbsp;2</a> describes the data and its gaps. <a href="#sec-pipeline" class="quarto-xref">Section&nbsp;3</a> covers the Spark pipeline and the resulting panel. <a href="#sec-measures" class="quarto-xref">Section&nbsp;4</a> defines the attention and sentiment measures. <a href="#sec-results" class="quarto-xref">Section&nbsp;5</a> gives the results, including a hypothetical WSB index fund. <a href="#sec-limitations" class="quarto-xref">Section&nbsp;6</a> covers limitations.</p>
+</section>
+<section id="sec-data" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-data"><span class="header-section-number">2</span> Data</h2>
+<section id="sec-data-source" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="sec-data-source"><span class="header-section-number">2.1</span> The Arctic Shift archive</h3>
+<p>The source is the Arctic Shift Reddit archive <span class="citation" data-cites="heitmann_arctic_shift">(<a href="#ref-heitmann_arctic_shift" role="doc-biblioref">Heitmann, n.d.</a>)</span>, which was accessed through a mirror on Hugging Face <span class="citation" data-cites="open_index_arctic">(<a href="#ref-open_index_arctic" role="doc-biblioref"><span class="nocase">open-index</span>, n.d.</a>)</span>. This mirror holds every public Reddit comment and submission where each month is split into shards of about 500k rows. These shards are ordered by time instead of subreddit, so every one is a mix of all subreddits. Finding WSB meant reading everything in from July 2020–June 2021, which resulted in 5,215 shards and 225 GB. The analysis is limited to that window because it covers the period before and after the GME squeeze and can be scanned within the AWS Academy budget and lab time limit.</p>
+</section>
+<section id="sec-eda" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="sec-eda"><span class="header-section-number">2.2</span> Exploratory analysis</h3>
+<p>Before building the pipeline, I scanned 8.9 GB of shards on a single EC2 instance with DuckDB. This covered submissions for October 2020 to use as a baseline and January 2021. From the EDA a few things stood out:</p>
+<ol type="1">
+<li>WSB is a small fraction of Reddit and submissions are not consistent in volume on a day-to-day basis (<a href="#fig-eda" class="quarto-xref">Figure&nbsp;1</a>). WSB was 0.06% of all submissions in October 2020 and 1.64% in January 2021.</li>
+<li>GME appeared in 17% of January posts compared to October’s 2.6%.</li>
+<li>In January, many of the submissions (58%) are marked <code>[removed]</code> and 16% are marked <code>[deleted]</code>, but the titles remain.</li>
+<li>Ticker matching needs additional attention as acronyms and capitalized words like WTF, IRS, YOU, and ON are also real ticker symbols.</li>
+</ol>
+<div id="fig-eda" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-eda-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/eda.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Left: WSB submissions per day in January 2021. Right: share of each month’s posts mentioning a ticker, October 2020 vs.&nbsp;January 2021."><img src="figures/eda.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-eda-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Left: WSB submissions per day in January 2021. Right: share of each month’s posts mentioning a ticker, October 2020 vs.&nbsp;January 2021.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="sec-gaps" class="level3" data-number="2.3">
+<h3 data-number="2.3" class="anchored" data-anchor-id="sec-gaps"><span class="header-section-number">2.3</span> Gaps in the source data</h3>
+<p>The mirror is incomplete in two places inside my analysis window. Comments from January 11 to 31, 2021 are completely missing and there are no submissions from March 30–31, 2021. I chose to omit this missing data and treat it as a limitation to my project.</p>
+</section>
+</section>
+<section id="sec-pipeline" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-pipeline"><span class="header-section-number">3</span> A Spark pipeline for 225 GB of Reddit</h2>
+<section id="sec-staging" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="sec-staging"><span class="header-section-number">3.1</span> Staging in S3</h3>
+<p>The 5,215 shards were streamed from Hugging Face directly into a public-read S3 bucket (<code>s3://dsan6000-wsb-tb1187/arctic/</code>) with <code>boto3</code>, without passing through local disk. The copy took 33 minutes at about 110 MB/s. Each upload was checked against its source file size, and the script skips shards already copied, so it can resume.</p>
+<p>The bucket is public-read, matching the course guidance. Results go to a separate private bucket (<code>s3://dsan6000-tb1187/wsb-results/</code>).</p>
+</section>
+<section id="sec-spark" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="sec-spark"><span class="header-section-number">3.2</span> The Spark job</h3>
+<p>The Spark job ran on a Spark 4.3 standalone cluster <span class="citation" data-cites="zaharia_spark_2016">(<a href="#ref-zaharia_spark_2016" role="doc-biblioref">Zaharia et al. 2016</a>)</span> with a master node plus three t3.large workers, with a total of 6 executor cores. For each month in the timeframe it filters to WSB, writes the documents out, finds ticker mentions and scores each document’s sentiment, and aggregates to one row per ticker per day. The job runs one month at a time and skips those that are already written. Before the cluster ran, I tested the pipeline in local mode on six shards and then on the cluster with the same six. The full run took about 55 minutes and kept 26.8 million WSB documents and produced 4.4 million ticker mentions and 243,178 ticker-days.</p>
+</section>
+<section id="sec-cluster-problems" class="level3" data-number="3.3">
+<h3 data-number="3.3" class="anchored" data-anchor-id="sec-cluster-problems"><span class="header-section-number">3.3</span> Problems on the cluster</h3>
+<p>There were some issues that appeared only when processing the job on the cluster.</p>
+<ol type="1">
+<li>The code originally sent the VADER package to workers as a directory, which a cluster master refuses. The final product sends a zip that each Python worker unpacks into its own temporary folder.</li>
+<li>Spark 4 runs Python functions through Arrow by default, and the workers’ Python has no <code>pyarrow</code>. Turning that off provided a fix without installing anything on the workers.</li>
+<li>Executors ran out of memory when decompressing full-size shards with Spark’s default 1 GB heap. I raised it to 4 GB, which fixed the issue.</li>
+<li>The workers’ 8 GB disks filled up because every executor launch copies the 686 MB AWS SDK to disk. I relaunched the workers with 20 GB disks and this fixed the issue.</li>
+</ol>
+</section>
+<section id="sec-prices" class="level3" data-number="3.4">
+<h3 data-number="3.4" class="anchored" data-anchor-id="sec-prices"><span class="header-section-number">3.4</span> Joining to prices</h3>
+<p>Mentions are grouped by trading session. A session runs from the previous trading day’s 4:00 pm ET close to the current day’s close, so posts made overnight, the weekend, and holidays can count for the next session. The trading calendar is SPY’s trading days, and early-close days are treated as 4:00 pm closes. Daily adjusted closes (to include dividends and splits) all come from Yahoo Finance. Returns are measured over the same window as the session’s mentions. Excess return is the stock’s return minus SPY’s, essentially giving “how much better did I do than the market?”. The final panel keeps every ticker with at least 500 mentions over the year with a total of 540 tickers over 253 sessions.</p>
+</section>
+</section>
+<section id="sec-measures" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-measures"><span class="header-section-number">4</span> Measuring attention</h2>
+<section id="sec-tickers" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="sec-tickers"><span class="header-section-number">4.1</span> Ticker mentions</h3>
+<p>A mention is either a cashtag (<code>$GME</code>, any case) or a capitalized word of 2–5 letters that is a real symbol in Nasdaq’s symbol directory and is not on a stoplist. Many symbols are also ordinary words or WSB slang, so the stoplist was built from the data. Real tickers appear as cashtags 5–40% of the time, while words like HERE, HODL, IMO and DTE almost never do. Symbols written in capitals at least 40 times but cashtagged under 1% of the time went on the stoplist, giving 258 entries. A stoplisted symbol still counts when written as a cashtag.</p>
+<p>Today’s symbol directory omits names that were delisted or renamed after 2021, so 19 symbols active in 2020–21 were added by hand, including BBBY, FB, SQ and NKLA.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> Each document counts once per ticker, however many times it repeats the symbol.</p>
+</section>
+<section id="sec-sentiment" class="level3" data-number="4.2">
+<h3 data-number="4.2" class="anchored" data-anchor-id="sec-sentiment"><span class="header-section-number">4.2</span> Sentiment</h3>
+<p>Each document that mentions a ticker is scored with VADER <span class="citation" data-cites="hutto_vader_2014">(<a href="#ref-hutto_vader_2014" role="doc-biblioref">Hutto and Gilbert 2014</a>)</span>, which is a lexicon and rule-based model for social media text. This model gives a score from −1 (most negative) to +1 (most positive). I chose VADER over Spark NLP because it is fast enough to score millions of documents on the cluster without a GPU. I did not tune it specifically for WSB’s vocabulary, so WSB-specific words like “tendies”, the rocket ship emoji, and “puts” carry meaning that the model does not pick up on.</p>
+</section>
+<section id="sec-abnormal" class="level3" data-number="4.3">
+<h3 data-number="4.3" class="anchored" data-anchor-id="sec-abnormal"><span class="header-section-number">4.3</span> Unusual attention</h3>
+<p>Raw mention counts say which stocks WSB is talking about but to see how attention changes, mentions are measured against each stock’s own recent history.</p>
+<p><span id="eq-abn"><span class="math display">\[
+\text{abn}_{i,t} = \ln(1 + m_{i,t}) - \frac{1}{20} \sum_{k=1}^{20} \ln(1 + m_{i,t-k})
+\tag{1}\]</span></span></p>
+<p>where <span class="math inline">\(m_{i,t}\)</span> is ticker <span class="math inline">\(i\)</span>’s mentions in session <span class="math inline">\(t\)</span>. A value of 1 means about 2.7 times the stock’s normal attention. At least 15 of the previous 20 sessions are required.</p>
+<p>The analysis excludes sessions affected by data gaps and partial first and last sessions. This leaves 83,407 ticker-sessions over 179 sessions and 485 tickers.</p>
+</section>
+</section>
+<section id="sec-results" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-results"><span class="header-section-number">5</span> Results</h2>
+<section id="sec-concentration" class="level3" data-number="5.1">
+<h3 data-number="5.1" class="anchored" data-anchor-id="sec-concentration"><span class="header-section-number">5.1</span> Attention is concentrated</h3>
+<div id="fig-activity" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-activity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/activity.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;2: WSB comments (top) and submissions (bottom) per trading session. Shaded areas are gaps in the source data."><img src="figures/activity.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-activity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: WSB comments (top) and submissions (bottom) per trading session. Shaded areas are gaps in the source data.
+</figcaption>
+</figure>
+</div>
+<div id="fig-top" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-top-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/top_tickers.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;3: Share of all ticker mentions for the 15 most-mentioned tickers, July 2020–June 2021."><img src="figures/top_tickers.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-top-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Share of all ticker mentions for the 15 most-mentioned tickers, July 2020–June 2021.
+</figcaption>
+</figure>
+</div>
+<div class="quarto-video"><video id="video_shortcode_videojs_video1" class="video-js vjs-default-skin vjs-big-play-centered vjs-fluid" controls="" preload="auto" data-setup="{}" title=""><source src="figures/bar_race.mp4"></video></div>
+<p><em>Cumulative ticker mentions over the year.</em></p>
+<p>WSB’s activity is dominated by the squeeze (<a href="#fig-activity" class="quarto-xref">Figure&nbsp;2</a>), and its attention is concentrated on a few names. Over the year, five tickers take 42% of all mentions and ten take 54% (<a href="#fig-top" class="quarto-xref">Figure&nbsp;3</a>). GME alone takes more than the next three combined.</p>
+<p>The most-mentioned ticker each month traces WSB’s shifting focus: TSLA from July to September 2020, then SPY, PLTR, GME from January to April 2021, AMC, and BB. At its peak in March 2021, GME took 41% of the month’s mentions.</p>
+</section>
+<section id="sec-gme" class="level3" data-number="5.2">
+<h3 data-number="5.2" class="anchored" data-anchor-id="sec-gme"><span class="header-section-number">5.2</span> Case study: GameStop</h3>
+<div id="fig-gme" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gme-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/gme.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;4: GME mentions in WSB submissions (top) and GME’s adjusted close (bottom) per trading session, December 2020–March 2021."><img src="figures/gme.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gme-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: GME mentions in WSB submissions (top) and GME’s adjusted close (bottom) per trading session, December 2020–March 2021.
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-gme" class="quarto-xref">Figure&nbsp;4</a> shows GME’s submission mentions and closing price from December 2020 to March 2021. Submissions are used because they cover the whole period, unlike comments. Mentions peaked at 27,472 on January 28, one session after the price peaked on January 27. One stock proves nothing, but this is the pattern the rest of the analysis tests across all tickers.</p>
+</section>
+<section id="sec-same-day" class="level3" data-number="5.3">
+<h3 data-number="5.3" class="anchored" data-anchor-id="sec-same-day"><span class="header-section-number">5.3</span> Attention and same-day returns</h3>
+<div id="fig-same-day" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-same-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/deciles_same_day.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;5: Mean same-session excess return (left) and absolute excess return (right) by unusual-attention decile."><img src="figures/deciles_same_day.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-same-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Mean same-session excess return (left) and absolute excess return (right) by unusual-attention decile.
+</figcaption>
+</figure>
+</div>
+<p>Each session, tickers are sorted into ten groups (deciles) by unusual attention (<a href="#fig-same-day" class="quarto-xref">Figure&nbsp;5</a>). The top decile stands out. Its average same-day excess return is +1.19%, against between −0.28% and +0.38% for the other nine deciles. Its average absolute move is 3.8%, against 1.9% for the bottom decile.</p>
+<p>The stocks WSB is suddenly talking about are the stocks moving that day. But a session is a whole trading day, and people post about stocks that are already moving, so this can’t say which came first.</p>
+</section>
+<section id="sec-direction" class="level3" data-number="5.4">
+<h3 data-number="5.4" class="anchored" data-anchor-id="sec-direction"><span class="header-section-number">5.4</span> Which way does the arrow point?</h3>
+<p>To separate attention and prices, one side is lagged. The standard test for a stock-return panel, where all stocks share each day’s market shocks, is a Fama–MacBeth <span class="citation" data-cites="fama_macbeth_1973">(<a href="#ref-fama_macbeth_1973" role="doc-biblioref">Fama and MacBeth 1973</a>)</span> regression with Newey–West t-statistics using 5 lags <span class="citation" data-cites="newey_west_1987">(<a href="#ref-newey_west_1987" role="doc-biblioref">Newey and West 1987</a>)</span>.</p>
+<p><span id="eq-fm"><span class="math display">\[
+y_{i,t+1} = a_t + b_t \, \text{abn}_{i,t} + c_t \, r_{i,t} + \varepsilon_{i,t+1}
+\tag{2}\]</span></span></p>
+<p>where <span class="math inline">\(y\)</span> is either the next session’s excess return (compared to SPY for this project) or the next session’s unusual attention, and <span class="math inline">\(r_{i,t}\)</span> is today’s excess return.</p>
+<div id="tbl-fm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Fama–MacBeth regressions with Newey–West (5-lag) <em>t</em>-statistics. abn is unusual attention, exret is excess return over SPY, and absret is its absolute value.
+</figcaption>
+<div aria-describedby="tbl-fm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Regression</th>
+<th>Variable</th>
+<th style="text-align: right;">Coefficient</th>
+<th style="text-align: right;"><em>t</em></th>
+<th style="text-align: right;">Sessions</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>(a) Same-day return ~ attention</td>
+<td>abn</td>
+<td style="text-align: right;">0.0055</td>
+<td style="text-align: right;">11.4</td>
+<td style="text-align: right;">179</td>
+</tr>
+<tr class="even">
+<td>(b) Same-day absolute return ~ attention</td>
+<td>abn</td>
+<td style="text-align: right;">0.0074</td>
+<td style="text-align: right;">13.4</td>
+<td style="text-align: right;">179</td>
+</tr>
+<tr class="odd">
+<td>(c) Tomorrow’s attention ~ today’s return</td>
+<td>exret</td>
+<td style="text-align: right;">1.42</td>
+<td style="text-align: right;">12.0</td>
+<td style="text-align: right;">178</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>absret</td>
+<td style="text-align: right;">1.69</td>
+<td style="text-align: right;">8.2</td>
+<td style="text-align: right;">178</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>abn</td>
+<td style="text-align: right;">0.45</td>
+<td style="text-align: right;">40.3</td>
+<td style="text-align: right;">178</td>
+</tr>
+<tr class="even">
+<td>(d) Tomorrow’s return ~ today’s attention</td>
+<td>abn</td>
+<td style="text-align: right;">−0.0002</td>
+<td style="text-align: right;">−0.6</td>
+<td style="text-align: right;">179</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>exret</td>
+<td style="text-align: right;">−0.0026</td>
+<td style="text-align: right;">−0.2</td>
+<td style="text-align: right;">179</td>
+</tr>
+<tr class="even">
+<td>(e) Tomorrow’s absolute return ~ today’s attention</td>
+<td>abn</td>
+<td style="text-align: right;">0.0007</td>
+<td style="text-align: right;">2.3</td>
+<td style="text-align: right;">179</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>absret</td>
+<td style="text-align: right;">0.35</td>
+<td style="text-align: right;">29.4</td>
+<td style="text-align: right;">179</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-next-day" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-next-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/deciles_next_day.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Figure&nbsp;6: Mean next-session excess return by today’s unusual-attention decile."><img src="figures/deciles_next_day.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-next-day-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Mean next-session excess return by today’s unusual-attention decile.
+</figcaption>
+</figure>
+</div>
+<p>A few findings from <a href="#tbl-fm" class="quarto-xref">Table&nbsp;1</a>:</p>
+<ol type="1">
+<li>For (a) and (b), a one-unit jump in unusual attention comes with about half a percentage point of same-day excess return and a larger absolute price move.</li>
+<li>For (c), prices lead attention. Today’s return and today’s absolute move both predict tomorrow’s unusual attention.</li>
+<li>For (d), attention does not lead prices. There is no measurable relationship with tomorrow’s return.</li>
+<li>For (e), attention only adds a little to predict tomorrow’s volatility.</li>
+</ol>
+<p>The decile view stays the same (<a href="#fig-next-day" class="quarto-xref">Figure&nbsp;6</a>) and tomorrow’s excess return is flat across all categories. Sentiment also doesn’t change any of these outcomes. Adding each ticker’s mean VADER score to regression (d) gives sentiment a t-statistic of 1.5, and attention stays insignificant.</p>
+<p>The one exception is the squeeze itself. Using submissions only, which avoids the comment gap, within January–February 2021, unusual attention does predict next-day excess return (coefficient 0.0029, t = 2.2, 38 sessions). This rests on a short window and is suggestive only.</p>
+</section>
+<section id="sec-index" class="level3" data-number="5.5">
+<h3 data-number="5.5" class="anchored" data-anchor-id="sec-index"><span class="header-section-number">5.5</span> A WSB index fund</h3>
+<p>If attention doesn’t predict return, what if someone were to buy whatever WSB talks about the most? I created a “WSB Index” using the following rules:</p>
+<ol type="1">
+<li>Stocks are selected every Friday using the ten most-mentioned tickers over the last five sessions. ETFs and ETNs are excluded along with stocks under $1.</li>
+<li>An equal-weighted and mention-weighted index is formulated.</li>
+<li>The portfolio is rebalanced at the close of the last session each week and then held until the next rebalance.</li>
+<li>There is no look-ahead, so every mention used was posted before the trade.</li>
+</ol>
+<div id="fig-index" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-index-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/wsb_index_growth.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figure&nbsp;7: Growth of $1 (log scale, top) and drawdown from the previous peak (bottom) for the WSB index, the WSB universe, and SPY."><img src="figures/wsb_index_growth.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-index-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: Growth of $1 (log scale, top) and drawdown from the previous peak (bottom) for the WSB index, the WSB universe, and SPY.
+</figcaption>
+</figure>
+</div>
+<div id="fig-gme-weight" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gme-weight-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/wsb_index_gme_weight.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Figure&nbsp;8: GME’s weight in the equal-weighted and mention-weighted index at each weekly rebalance."><img src="figures/wsb_index_gme_weight.png" class="img-fluid figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gme-weight-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;8: GME’s weight in the equal-weighted and mention-weighted index at each weekly rebalance.
+</figcaption>
+</figure>
+</div>
+<p>The backtest runs from July 13, 2020 to June 30, 2021, covering 245 trading days and 51 rebalances.</p>
+<div id="tbl-index" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-index-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: WSB index performance, July 13, 2020 to June 30, 2021. Volatility is annualized; alpha <em>t</em> is the <em>t</em>-statistic of the CAPM alpha.
+</figcaption>
+<div aria-describedby="tbl-index-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Version</th>
+<th style="text-align: right;">Total return</th>
+<th style="text-align: right;">Volatility</th>
+<th style="text-align: right;">Max drawdown</th>
+<th style="text-align: right;">Alpha <em>t</em></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mention-weighted</td>
+<td style="text-align: right;">+904%</td>
+<td style="text-align: right;">187%</td>
+<td style="text-align: right;">−70%</td>
+<td style="text-align: right;">1.56</td>
+</tr>
+<tr class="even">
+<td>Equal-weighted</td>
+<td style="text-align: right;">+294%</td>
+<td style="text-align: right;">101%</td>
+<td style="text-align: right;">−33%</td>
+<td style="text-align: right;">1.40</td>
+</tr>
+<tr class="odd">
+<td>Equal-weighted, without GME and AMC</td>
+<td style="text-align: right;">+19%</td>
+<td style="text-align: right;">52%</td>
+<td style="text-align: right;">−42%</td>
+<td style="text-align: right;">−0.23</td>
+</tr>
+<tr class="even">
+<td>WSB universe, equal-weighted</td>
+<td style="text-align: right;">+130%</td>
+<td style="text-align: right;">23%</td>
+<td style="text-align: right;">−9%</td>
+<td style="text-align: right;">2.54</td>
+</tr>
+<tr class="odd">
+<td>SPY</td>
+<td style="text-align: right;">+37%</td>
+<td style="text-align: right;">15%</td>
+<td style="text-align: right;">−9%</td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Looking at the results directly, the index did extremely well (<a href="#tbl-index" class="quarto-xref">Table&nbsp;2</a>). A dollar in the mention-weighted index became about $10, against $1.37 for SPY (<a href="#fig-index" class="quarto-xref">Figure&nbsp;7</a>). This being said, there are a few things to mention:</p>
+<ol type="1">
+<li>The CAPM alpha is large, but the t-statistic never reaches 2, so one year of returns can’t be distinguished from luck.</li>
+<li>There are severe drawdowns, with the mention-weighted index falling 70% from its peak after the GME squeeze.</li>
+<li>GME and AMC did all of the work for both indices, with the equal-weighted index returning +19% without them. <a href="#fig-gme-weight" class="quarto-xref">Figure&nbsp;8</a> shows how heavily GME dominated the mention-weighted index.</li>
+<li>This only works for the best year in meme stock trading history.</li>
+</ol>
+<p>The “WSB universe” index is an equal-weighted portfolio of every ticker in the panel. This also beat SPY, but this is mostly hindsight because the panel contains stocks discussed by WSB by the end of the year. This supports the main finding: a strategy with no significant edge can still produce huge returns if it contains the two most extreme winners of the decade.</p>
+</section>
+</section>
+<section id="sec-limitations" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-limitations"><span class="header-section-number">6</span> Limitations</h2>
+<ul>
+<li>Source gaps: there are no WSB comments from January 11 to 31, 2021, so the height of the squeeze is measured with submissions only.</li>
+<li>Delisted stocks: Yahoo Finance has no history for many delisted names, including NKLA, APHA, RIDE, BBBY, SOS, ZOM, TWTR, GNUS and EXPR. Their mentions have no returns, and the index can’t hold them. Many of these lost most of their value, so the real index would likely have done worse. With words wrongly matched as tickers, this covers about 4% of mentions.</li>
+<li>Ticker matching: some noise remains despite the stoplist and the manual additions.</li>
+<li>Daily resolution: same-day results can’t separate reaction from anticipation within a session. That is why the direction tests use lags.</li>
+<li>Removed content: removed and deleted posts count toward activity but not toward ticker mentions.</li>
+<li>Sentiment: VADER is a general-purpose lexicon that doesn’t understand WSB’s slang.</li>
+<li>One year: it includes the meme-stock squeeze and a strong market, so the results may not generalize.</li>
+</ul>
+</section>
+<section id="sec-conclusion" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-conclusion"><span class="header-section-number">7</span> Conclusion</h2>
+<p>Does r/wallstreetbets lead the market? Over July 2020 to June 2021, mostly no. Unusual attention on WSB moves strongly with same-day prices, today’s return predicts tomorrow’s attention, but not the other way around, sentiment doesn’t add anything to a market prediction, and a portfolio that buys whatever WSB is talking about can’t consistently outperform the market.</p>
+<p>The only exception is the GME squeeze itself, where attention weakly predicted next-day returns. This is one case where the story may have some truth, but in the end WSB looks less like a force moving the market and more like an audience reacting to it.</p>
+</section>
+
+<section id="use-of-ai" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="use-of-ai"><span class="header-section-number">9</span> Use of AI</h2>
+<p>I used Claude (Anthropic) as a coding and writing assistant to help write and debug the data staging and PySpark scripts, to draft prose that I then rewrote, and to proofread the report; I directed the analysis and checked all results and code myself.</p>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-da_attention_2011" class="csl-entry" role="listitem">
+Da, Zhi, Joseph Engelberg, and Pengjie Gao. 2011. <span>“In Search of Attention.”</span> <em>The Journal of Finance</em> 66 (5): 1461–99.
+</div>
+<div id="ref-fama_macbeth_1973" class="csl-entry" role="listitem">
+Fama, Eugene F., and James D. MacBeth. 1973. <span>“Risk, Return, and Equilibrium: Empirical Tests.”</span> <em>Journal of Political Economy</em> 81 (3): 607–36.
+</div>
+<div id="ref-heitmann_arctic_shift" class="csl-entry" role="listitem">
+Heitmann, Arthur. n.d. <em>Arctic Shift: Reddit Data Archive</em>. <a href="https://github.com/ArthurHeitmann/arctic_shift" class="uri">Https://github.com/ArthurHeitmann/arctic_shift</a>.
+</div>
+<div id="ref-hutto_vader_2014" class="csl-entry" role="listitem">
+Hutto, C. J., and Eric Gilbert. 2014. <span>“<span>VADER</span>: A Parsimonious Rule-Based Model for Sentiment Analysis of Social Media Text.”</span> <em>Proceedings of the Eighth International AAAI Conference on Weblogs and Social Media</em>, 216–25.
+</div>
+<div id="ref-newey_west_1987" class="csl-entry" role="listitem">
+Newey, Whitney K., and Kenneth D. West. 1987. <span>“A Simple, Positive Semi-Definite, Heteroskedasticity and Autocorrelation Consistent Covariance Matrix.”</span> <em>Econometrica</em> 55 (3): 703–8.
+</div>
+<div id="ref-open_index_arctic" class="csl-entry" role="listitem">
+<span class="nocase">open-index</span>. n.d. <em>Arctic Shift Reddit Archive (Parquet Mirror)</em>. <a href="https://huggingface.co/datasets/open-index/arctic" class="uri">Https://huggingface.co/datasets/open-index/arctic</a>.
+</div>
+<div id="ref-zaharia_spark_2016" class="csl-entry" role="listitem">
+Zaharia, Matei, Reynold S. Xin, Patrick Wendell, et al. 2016. <span>“Apache <span>Spark</span>: A Unified Engine for Big Data Processing.”</span> <em>Communications of the ACM</em> 59 (11): 56–65.
+</div>
+</div>
+</section>
+
+
+<div id="quarto-appendix" class="default"><section id="reproducibility" class="level2 appendix" data-number="8"><h2 class="anchored quarto-appendix-heading"><span class="header-section-number">8</span> Reproducibility</h2><div class="quarto-appendix-contents">
+
+<p>Code is at <a href="https://github.com/tb1187/dsan6000-final-project" class="uri">https://github.com/tb1187/dsan6000-final-project</a>. In order:</p>
+<ol type="1">
+<li><code>src/extract_wsb.py</code>, <code>src/eda.py</code>: EDA sample and figure.</li>
+<li><code>src/stage_to_s3.py</code>: copy the window’s shards from Hugging Face to S3.</li>
+<li><code>src/wsb_spark.py</code>: the Spark job. Cluster setup is in the README.</li>
+<li><code>src/prices_join.py</code>: Yahoo prices and the session panel.</li>
+<li><code>notebooks/analysis.ipynb</code>, <code>notebooks/wsb_index.ipynb</code>, <code>src/bar_race.py</code>: analysis and figures.</li>
+</ol>
+<p>Ticker rules are in <code>src/tickers.py</code>.</p>
+</div></section><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><h2 class="anchored quarto-appendix-heading">Footnotes</h2>
+
+<ol>
+<li id="fn1"><p>SI (“short interest”, not Silvergate) and LINK (Chainlink, not Interlink Electronics) were also dropped at the price join after their low cashtag share flagged them.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<script>videojs(video_shortcode_videojs_video1);</script>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
